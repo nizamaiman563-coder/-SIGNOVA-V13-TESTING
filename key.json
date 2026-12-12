@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "key": 1,
+    "name": "Stop",
+    "category": "Regulatory"
+  },
+  {
+    "id": 2,
+    "key": 2,
+    "name": "No entry",
+    "category": "Regulatory"
+  },
+  {
+    "id": 3,
+    "key": 0,
+    "name": "No stopping",
+    "category": "Regulatory"
+  },
+  {
+    "id": 4,
+    "key": 3,
+    "name": "No parking",
+    "category": "Regulatory"
+  },
+  {
+    "id": 5,
+    "key": 1,
+    "name": "No U-turn",
+    "category": "Regulatory"
+  },
+  {
+    "id": 6,
+    "key": 2,
+    "name": "Maximum speed 60 km/h",
+    "category": "Regulatory"
+  },
+  {
+    "id": 7,
+    "key": 0,
+    "name": "No trucks",
+    "category": "Regulatory"
+  },
+  {
+    "id": 8,
+    "key": 3,
+    "name": "Maximum weight 8 tonnes",
+    "category": "Regulatory"
+  },
+  {
+    "id": 9,
+    "key": 1,
+    "name": "Maximum height 5 m",
+    "category": "Regulatory"
+  },
+  {
+    "id": 10,
+    "key": 2,
+    "name": "No slow-moving vehicles",
+    "category": "Regulatory"
+  },
+  {
+    "id": 11,
+    "key": 0,
+    "name": "Falling rocks from the left",
+    "category": "Warning"
+  },
+  {
+    "id": 12,
+    "key": 3,
+    "name": "Road junctions on the left and right",
+    "category": "Warning"
+  },
+  {
+    "id": 13,
+    "key": 1,
+    "name": "Obstruction marker",
+    "category": "Warning"
+  },
+  {
+    "id": 14,
+    "key": 2,
+    "name": "Obstruction ahead",
+    "category": "Warning"
+  },
+  {
+    "id": 15,
+    "key": 0,
+    "name": "Uphill slope of 10%",
+    "category": "Warning"
+  },
+  {
+    "id": 16,
+    "key": 3,
+    "name": "Crosswinds",
+    "category": "Warning"
+  },
+  {
+    "id": 17,
+    "key": 1,
+    "name": "Staggered junctions",
+    "category": "Warning"
+  },
+  {
+    "id": 18,
+    "key": 2,
+    "name": "Staggered junctions, no entry at the first junction on the right",
+    "category": "Warning"
+  },
+  {
+    "id": 19,
+    "key": 0,
+    "name": "Traffic merging from the left",
+    "category": "Warning"
+  },
+  {
+    "id": 20,
+    "key": 3,
+    "name": "Divided highway ahead",
+    "category": "Warning"
+  },
+  {
+    "id": 21,
+    "key": 1,
+    "name": "Double curve, first to the right",
+    "category": "Warning"
+  },
+  {
+    "id": 22,
+    "key": 2,
+    "name": "Slippery road",
+    "category": "Warning"
+  },
+  {
+    "id": 23,
+    "key": 0,
+    "name": "Three lanes, one in the opposite direction",
+    "category": "Warning"
+  },
+  {
+    "id": 24,
+    "key": 3,
+    "name": "Roundabout ahead",
+    "category": "Warning"
+  },
+  {
+    "id": 25,
+    "key": 1,
+    "name": "Dangerous road shoulder",
+    "category": "Warning"
+  },
+  {
+    "id": 26,
+    "key": 2,
+    "name": "Sharp change of direction to the left",
+    "category": "Construction"
+  },
+  {
+    "id": 27,
+    "key": 0,
+    "name": "Left lane closed ahead",
+    "category": "Construction"
+  },
+  {
+    "id": 28,
+    "key": 3,
+    "name": "Detour to the right",
+    "category": "Construction"
+  },
+  {
+    "id": 29,
+    "key": 1,
+    "name": "Roadway diverges",
+    "category": "Construction"
+  },
+  {
+    "id": 30,
+    "key": 2,
+    "name": "Pass on the right",
+    "category": "Construction"
+  }
+]
