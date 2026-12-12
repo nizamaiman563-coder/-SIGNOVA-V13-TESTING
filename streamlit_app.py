@@ -2,7 +2,9 @@
 import os
 os.environ['OPENBLAS_NUM_THREADS']='1'
 os.environ['OMP_NUM_THREADS']='1'
-import base64, csv, io, json, time, re, html
+import base64, csv, io, json, time, re, html, sys
+from urllib.parse import urlsplit
+from diagnostics import classify, safe_log
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
@@ -10,7 +12,7 @@ from analysis_engine import PAGES, ITEMS, analyze
 from storage import DB, MODES, valid_hash, valid_code, digest
 from report import report
 
-st.set_page_config(page_title='SIGNOVA V13 | Lavender Mobility',page_icon='🚘',layout='wide',initial_sidebar_state='collapsed')
+st.set_page_config(page_title='SIGNOVA V13.1 | Lavender Mobility',page_icon='🚘',layout='wide',initial_sidebar_state='collapsed')
 st.markdown('''<style>
 .stApp{background:radial-gradient(ellipse at 90% 5%,#fce3f5 0,transparent 45%),radial-gradient(ellipse at 12% 10%,#dfd4ff 0,transparent 55%),#f4efff;color:#292343}
 .block-container{max-width:1320px;padding-top:2rem;padding-bottom:3rem}
@@ -18,6 +20,20 @@ st.markdown('''<style>
 [data-testid="stSidebar"]{background:#eee5ff} .stButton button,.stDownloadButton button{border-radius:12px;font-weight:650;min-height:44px}
 .hero{padding:28px 32px;border-radius:26px;background:linear-gradient(125deg,#ffffffd9,#e6d9ffb0,#fce2f5a0);border:1px solid white;box-shadow:0 16px 45px #7450cc1c;margin-bottom:20px}
 .hero h1{font-size:clamp(30px,5vw,53px);letter-spacing:-1px;margin:.25em 0;color:#292343}.tag{font-size:12px;font-weight:800;letter-spacing:.15em;color:#7450cc}.sub{color:#665b80}.route{height:8px;background:linear-gradient(90deg,#7450cc,#a78bfa,#159e85);border-radius:10px;margin:20px 0}
+/* Explicit contrast for browsers that prefer dark mode or lack config.toml. */
+.stApp, [data-testid="stAppViewContainer"] {color-scheme:light; color:#292343}
+[data-testid="stHeader"]{background:#f4efff; color:#292343}
+[data-testid="stHeader"] button,[data-testid="stHeader"] svg{color:#292343;fill:currentColor}
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p, [data-testid="stCaptionContainer"], [data-testid="stMarkdownContainer"] p, [data-testid="stRadio"] label, [data-testid="stRadio"] label p, [data-testid="stMetricLabel"], [data-testid="stMetricValue"] {color:#292343 !important}
+[data-testid="stForm"]{background:rgba(255,255,255,.82);border:1px solid #d8c9f5;border-radius:20px;padding:1.2rem}
+[data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="select"] > div, [data-testid="stTextInput"] input {background:#fff !important;color:#292343 !important;border-color:#c9b8ec !important}
+[data-testid="stTextInput"] input::placeholder{color:#75698b !important}
+[data-testid="stTextInput"] button{background:#fff !important;color:#292343 !important}
+[data-testid="stTextInput"] svg{fill:currentColor;color:#292343}
+.stButton button[kind="primary"], [data-testid="stFormSubmitButton"] button[kind="primary"]{background:#7450cc !important;color:white !important;border-color:#7450cc !important}
+.stButton button[kind="primary"] p,[data-testid="stFormSubmitButton"] button[kind="primary"] p{color:white !important}
+.stButton button[kind="secondary"],.stDownloadButton button{background:white;color:#292343;border:1px solid #c9b8ec}
+[data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{color:inherit !important}
 @media(max-width:600px){.block-container{padding:1.2rem}.hero{padding:18px}}
 </style>''',unsafe_allow_html=True)
 S=st.session_state
@@ -27,14 +43,28 @@ def secret(k):
     try:return str(st.secrets[k]).strip()
     except Exception:return os.getenv(k,'').strip()
 URL=secret('DATABASE_URL');admins={u:secret('ADMIN_'+u.upper()+'_HASH') for u in ('Haziqah','Nizam')}
-if not URL.startswith(('postgresql://','postgres://')) or not all(valid_hash(v) for v in admins.values()):
-    st.title('SIGNOVA V13 · Configuration required');st.error('Set DATABASE_URL and both administrator hashes in Streamlit Secrets. The server has no local-storage fallback.');st.stop()
+def url_ready(url):
+    try:
+        p=urlsplit(url)
+        return (p.scheme in ('postgresql','postgres') and bool(p.hostname and p.username and p.password)
+                and not any(x in url for x in ('YOUR_','YOUR-','PROJECT_REF','ENCODED_PASSWORD','POOLER_HOST','[YOUR'))
+                and not any(c.isspace() for c in url))
+    except ValueError:return False
+if not url_ready(URL) or not all(valid_hash(v) for v in admins.values()):
+    print('SIGNOVA CONFIG database_uri_format='+str(url_ready(URL))+' admin_hash_formats='+str(all(valid_hash(v) for v in admins.values())),flush=True)
+    st.title('SIGNOVA V13.1 · Configuration required');st.error('The deployment configuration is incomplete or malformed. Ask the administrator to check Streamlit Secrets. The server has no local-storage fallback.');st.stop()
 db=DB(URL)
 if 'screen' not in S:S['screen']='home'
 
-def error():st.error('Connection or operation failed. Your last confirmed save remains in the database. Retry or resume from the main page.');
+def error(operation='operation'):
+    exc=sys.exc_info()[1]
+    if exc is None:
+        st.error('Operation failed. Retry or resume from the main page.');return
+    code,detail=classify(exc);safe_log(exc,operation)
+    if operation=='login':st.error(f'{detail} (Reference: {code})')
+    else:st.error(f'Operation not confirmed. Retry or resume from the main page. (Reference: {code})')
 def hero(title,sub):
-    st.markdown(f'<div class="hero"><div class="tag">SIGNOVA V13 · LAVENDER CLOUD INTELLIGENCE</div><h1>{html.escape(title)}</h1><div class="sub">{html.escape(sub)}</div><div class="route"></div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="hero"><div class="tag">SIGNOVA V13.1 · LAVENDER CLOUD INTELLIGENCE</div><h1>{html.escape(title)}</h1><div class="sub">{html.escape(sub)}</div><div class="route"></div></div>',unsafe_allow_html=True)
 def home():
     hero('Better signs. Safer journeys.','Traffic sign comprehension through ergonomic design / Kajian kefahaman papan tanda trafik')
     a,b=st.columns(2)
@@ -133,13 +163,13 @@ def checkpoint():
 def login():
     back();hero('Researcher access','Private analytics workspace')
     with st.form('login_form',clear_on_submit=True):
-        u=st.text_input('Username');p=st.text_input('Password',type='password');go=st.form_submit_button('Sign in',type='primary')
+        u=st.text_input('Username',placeholder='Haziqah or Nizam');p=st.text_input('Password',type='password',placeholder='Enter your private password');go=st.form_submit_button('Sign in',type='primary')
     if go:
         try:
             token,msg=db.login(u.strip(),p,admins)
             if token:S['admin_token']=token;reroute('admin')
             else:st.error(msg)
-        except Exception:error()
+        except Exception:error('login')
 
 def fmt(v,suffix=''):return '—' if v is None or (isinstance(v,float) and not __import__('math').isfinite(v)) else f'{v:.1f}{suffix}'
 def ring(title,v,color,sub):
