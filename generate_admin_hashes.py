@@ -1,7 +1,7 @@
 import getpass,hashlib,secrets
-print('Generate new distinct administrator passwords (12+ characters). Output is for Streamlit Secrets only.')
+print('Generate new an administrator password (12+ characters). Output is for Streamlit Secrets only.')
 last=None
-for user in ('Haziqah','Nizam'):
+for user in ('Haziqah',):
     while True:
         p=getpass.getpass(f'New password for {user}: ')
         if len(p)>=12 and p!=last and p==getpass.getpass('Confirm password: '):break

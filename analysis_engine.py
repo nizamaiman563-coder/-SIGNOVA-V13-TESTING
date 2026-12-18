@@ -2,14 +2,12 @@ from pathlib import Path
 import json, math, warnings
 import numpy as np
 from scipy import stats
-import statsmodels.api as sm
-from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.stats.diagnostic import normal_ad
 from statsmodels.stats.multitest import multipletests
 from collections import Counter
 BASE=Path(__file__).parent
-SIGNS=json.loads((BASE/'key.json').read_text())
-PAGES=json.loads((BASE/'web/questionnaire.json').read_text())
+SIGNS=json.loads((BASE/'key.json').read_text(encoding='utf-8'))
+PAGES=json.loads((BASE/'web/questionnaire.json').read_text(encoding='utf-8'))
 ITEMS={f'q{t["q"]}'+(f'_{j}' if t['kind']=='grid' else ''):(list(range(1,6)) if t['kind']=='grid' else t['options']) for p in PAGES for t in p['items'] for j in range(len(t['rows']) if t['kind']=='grid' else 1)}
 
 def clean(rows):
@@ -18,6 +16,7 @@ def clean(rows):
     for r in rows:
         if not isinstance(r,dict) or r.get('version')!=11 or r.get('mode') not in ('Pilot','Actual') or r.get('complete') is not True:raise ValueError('Only completed V11 sessions are accepted; V10 data is incompatible.')
         if not isinstance(r.get('id'),str) or not r['id'] or len(r['id'])>128:raise ValueError('Missing respondent ID')
+        if r['id'].upper().startswith(('DEMO-','TEST-','SAMPLE-')) or any(r.get(k) is True for k in ('demo','test','is_demo','synthetic','sample')):continue
         a=r.get('answers',{}); needed={k:v for k,v in ITEMS.items() if r['mode']=='Pilot' or not k.startswith('q127_')}
         if set(a)!=set(needed) or any(str(a[k]) not in [str(i) for i in range(len(v))] for k,v in needed.items()) or str(a.get('q1'))!='0':raise ValueError('Incomplete or invalid response set.')
         # Keep only recognized data fields, not arbitrary submitted payloads.
@@ -25,7 +24,7 @@ def clean(rows):
         t=r.get('times',{});t=t if isinstance(t,dict) else {}
         times={k:{f:v[f] for f in ('first','last','changes') if f in v and valid_time(v[f])} for k,v in t.items() if k in needed and isinstance(v,dict)}
         pt=r.get('pageTimes',{});pt=pt if isinstance(pt,dict) else {};pt={k:v for k,v in pt.items() if k in {str(i) for i in range(64 if r['mode']=='Pilot' else 63)} and valid_time(v)}
-        result[(r['id'],r['mode'])]={'id':r['id'],'mode':r['mode'],'version':11,'complete':True,'answers':{k:str(a[k]) for k in needed},'times':times,'pageTimes':pt}
+        result[(r['id'],r['mode'])]={'id':r['id'],'mode':r['mode'],'version':11,'complete':True,'answers':{k:str(a[k]) for k in needed},'times':times,'pageTimes':pt,'submitted':r.get('submitted') if type(r.get('submitted')) is int else None}
     return list(result.values())
 def val(r,k):return int(r['answers'][k])
 def avg(x):return float(np.mean(x)) if len(x) else None
@@ -98,4 +97,4 @@ def analyze(rows,mode='Actual',selected='all'):
     if len(present)>=2 and all(len(x)>=2 for x in present) and any(np.var(x)>0 for x in present):
         v=stats.f_oneway(*present);l=stats.levene(*present,center='median');anova.update(f=float(v.statistic),p=float(v.pvalue),levene_p=float(l.pvalue))
     pids={r['id'] for r in cohort if r['mode']=='Pilot'};aids={r['id'] for r in cohort if r['mode']=='Actual'}
-    return {'mode':mode,'n':n,'registered':len(pids|aids),'pilot':len(pids),'actual':len(aids),'both':len(pids&aids),'ids':sorted({r['id'] for r in rows}), 'accuracy':avg(np.concatenate([acc[0].flatten(),acc[1].flatten()])*100),'a':pa,'b':pb,'ca':ca,'cb':cb,'best':best,'ties':ties,'signs':sign,'erg':erg,'dist':distribution,'feedback':feedback,'alpha':[alpha(x) for x in clar],'tests':{'Accuracy (percentage points)':paired(aa,bb),'Clarity (1–5 mean)':paired(ac,bc)},'corr':corr,'labels':labels,'descriptive':descriptive,'erg_tests':ergo_tests,'proportion':prop,'mcnemar':mc,'anova':anova,'duration':avg([sum(v for v in r.get('pageTimes',{}).values() if isinstance(v,(int,float)) and math.isfinite(v) and v>=0)/60 for r in rs]),'rows':rs}
+    return {'mode':mode,'n':n,'registered':len(pids|aids),'pilot':len(pids),'actual':len(aids),'both':len(pids&aids),'ids':sorted({r['id'] for r in rows}), 'accuracy':avg(np.concatenate([acc[0].flatten(),acc[1].flatten()])*100),'a':pa,'b':pb,'ca':ca,'cb':cb,'best':best,'ties':ties,'signs':sign,'erg':erg,'dist':distribution,'feedback':feedback,'alpha':[alpha(x) for x in clar],'tests':{'Accuracy (percentage points)':paired(aa,bb),'Clarity (1–5 mean)':paired(ac,bc)},'corr':corr,'labels':labels,'descriptive':descriptive,'erg_tests':ergo_tests,'proportion':prop,'mcnemar':mc,'anova':anova,'duration':avg([sum(v for v in r.get('pageTimes',{}).values() if isinstance(v,(int,float)) and math.isfinite(v) and v>=0)/60 for r in rs if r.get('pageTimes')]),'rows':rs}

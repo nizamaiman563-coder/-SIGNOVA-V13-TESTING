@@ -1,0 +1,76 @@
+SIGNOVA V15.1 | Upgrade your working V14
+
+WINDOWS
+1. Close the old server using Ctrl+C. Keep an offline backup of the project.
+2. Extract the Complete ZIP. Copy its contents into your working project folder
+   beside START_SIGNOVA.bat. Replace matching files. Keep .streamlit/secrets.toml.
+   If you prefer a fresh folder, copy that private file into its .streamlit folder.
+3. The two required settings are DATABASE_URL and ADMIN_HAZIQAH_HASH.
+   Remove any other administrator hash. A leftover extra hash is ignored.
+   If the previous password was shared, run python generate_admin_hashes.py
+   from this folder and use a new password known only to Haziqah. Replace
+   the Haziqah hash line locally and in Cloud Secrets. Keep the database URL.
+4. Run START_SIGNOVA.bat. The launcher checks the required software and
+   installs missing packages into .signova-env. Leave the window open.
+
+ONLINE UPGRADE
+Extract the GitHub Update ZIP. Upload its contents together into the existing
+private repository at the same level as streamlit_app.py. Commit the changes.
+Keep the existing web folder, key.json, diagnostics.py, .streamlit/config.toml,
+and five database tables. No SQL migration is needed. Never upload secrets.toml,
+the Python environment, response exports or real passwords.
+Update Cloud Secrets as above, restart the app and check that it shows V15.1.
+Close or update older running instances as they enforce their original access rules.
+V15.1 accepts only Haziqah and refuses other sessions at authorization time.
+Verify the researcher login, participant recovery and PDF export before sharing.
+
+REPORTING
+Respondent monitoring updates the live chart every 10 seconds. Other figures
+reload on interaction after 30 seconds or on Refresh results. Set the target
+to your approved sample size. A value of 0 hides it. Select the matching
+stage in PDF Report Studio. Demographic filters are applied separately
+to each stage. Check the selected scope on the report cover.
+Flags are screening suggestions only. No responses are removed.
+Auto-save is optional after consent. Save & continue commits each page.
+Question language changes prompts. Choices and navigation remain bilingual.
+Timing estimates use completed pages in this session and include network delays.
+Keep track of data collection periods because early original-sign prompts varied.
+
+V15.1 RESEARCH WORKFLOW
+The app uses your existing PostgreSQL connection. No survey responses or login
+credentials are packaged. Your database is not reset during an upgrade.
+Save a private backup before updating and let active respondents save their pages.
+
+1. Verify the V15.1 heading on the deployed site. Sign in as Haziqah.
+2. Survey QR code opens the existing shared homepage. Check the URL and confirm
+   that your intended respondents can access it before sharing the PNG.
+   Scanning the QR code does not submit an answer.
+3. Respondent monitoring refreshes live totals every 10 seconds. The snapshot
+   and daily trends update with Refresh results or on interaction after 30 s.
+   Only V15.1 or newer submissions with a recorded date enter the daily chart.
+   Dates follow Malaysia time. Earlier completions remain in overall totals.
+4. Select Actual for study results. Pilot responses stay separate. Sign comparison
+   displays the original and improved artwork. First-answer differences use only
+   participants timed on both variants. Other timing charts use available times.
+5. Chapter 4 and PNG exports a selected 300 dpi chart or the Word findings.
+   PDF Report Studio offers either stage or both. Verify the answer key and
+   interpretation before using a draft in your thesis. Presentation uses
+   stage aggregates with no participant selector. Collapse the sidebar and
+   press F11 for a full-screen view. Leave presentation before sharing controls.
+6. Real submissions only. Drafts are never scored. Marked demo, test, sample
+   and synthetic records are skipped. An ordinary submission made for practice
+   cannot be recognized automatically. After confirming a practice respondent,
+   use their anonymous ID from an existing backup in a comma-separated setting
+   named EXCLUDE_IDS in private Streamlit Secrets. For example, the empty list is
+   EXCLUDE_IDS = ""
+   This excludes both stages from analysis, monitoring and exports. It does
+   not delete anything. Apply the same private setting locally and in the cloud,
+   then restart. The Data quality page only flags unusual patterns for review.
+   Never remove a response solely because of its speed or score.
+
+GLASS DESIGN
+Motion / Animasi controls the animated skyline and ambient background in the
+current session. The system reduced-motion preference takes priority. The
+survey, eligibility and checkpoint screens pause decorative background motion.
+The animation runs locally in the browser and does not poll the database.
+Keep glass_ui.py beside streamlit_app.py when deploying.
